@@ -8,6 +8,7 @@
 * [[Red Spider|red-spider]]
 * [[Green Bug|green-bug]]
 * [[Blue Bug|blue-bug]]
+* [[E-Pucks|epucks]]
 
 ### Partial Robots
 
@@ -15,5 +16,4 @@
 * [[Skitterbug|skitterbug]]
 * [[Big Tanks|big-tanks]]
 * [[Bigger Wheel|bigger-wheel]]
-
 
