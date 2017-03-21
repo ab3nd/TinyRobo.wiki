@@ -1,1 +1,1 @@
-Based on the [Schilling Trekbot](http://amzn.to/2mMyGVr), not used because it rocks a lot when moving, and so is hard to put an april tag on top of. 
+Based on the [Schylling Trekbot](http://amzn.to/2mMyGVr), not used because it rocks a lot when moving, and so is hard to put an april tag on top of. 
