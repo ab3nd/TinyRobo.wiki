@@ -1,3 +1,7 @@
+[[Hardware Notes|hardware-notes]]
+
+[[Software Plans|dev-roadmap]]
+
 ### Currently Assembled and April-tagged Robots
 
 * [[Small Tank|small-green-tank]]
