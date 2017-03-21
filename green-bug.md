@@ -1,0 +1,1 @@
+[Hexbug beetle](http://amzn.to/2n4R39J) base, same as the [[blue bug|blue-bug]].
