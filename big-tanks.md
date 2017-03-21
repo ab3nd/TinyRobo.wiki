@@ -1,0 +1,1 @@
+[Toy tanks](http://amzn.to/2njGmm1) Two in a set for $24.95, so about $12 each. Uses full-size motors, but has a 3xAA battery enclosure on the bottom (4.5v total, so a bit more than the battery TinyRobos are designed to use. The motor drivers can drive it, but I was trying to keep all the robots the same size, and these are about twice as large as most of the toys I used. 
