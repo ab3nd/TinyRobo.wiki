@@ -1,1 +1,1 @@
-[Hexbug beetle](http://amzn.to/2n4R39J) base, same as the [[green bug|green-bug]]
+[Hexbug beetle](http://amzn.to/2n4R39J) base, same as the [[green bug|green-bug]]. These only have one motor, and turn by moving in reverse, so they'll be interesting to try to write controllers for. 
