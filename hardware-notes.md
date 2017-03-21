@@ -40,7 +40,9 @@ Toy quadcopter | 0.74A | 1.99A
 
 The [hexbug fire ant](http://amzn.to/2e3HDu2) uses [mx116 motor drivers from mixic](http://www.mixic.com.cn/data/mx116_en.pdf), which have a 550mA max output and overheat, but not overcurrent, protection. This implies that the fire ant motors (small, coreless DC motors) have a maximum current draw of 500mA or so. This is consistent with the observed current above. 
 
-##### Basic hardware bringup for the ethernet module
+![esp-8266-03 pinout](https://github.com/ab3nd/TinyRobo/blob/master/docs/8266-03-pinout.jpeg)
+
+##### Basic hardware bringup for the wifi module
 1. Put it on a breadboard with a 1000uF cap across the power and BEEFY 3.3v power supply. I'm using a benchtop supply. 
 2. 1k resistors, pull up pin CH_PD, pull down GPIO15 & GPIO0
 3. Start the Arduino IDE, plug in a 3v3 FTDI cable
@@ -48,3 +50,7 @@ The [hexbug fire ant](http://amzn.to/2e3HDu2) uses [mx116 motor drivers from mix
 5. See a lot of garbage, then [Vendor:www.ai-thinker.com Version:0.9.2.4] ready
 6. Good to reflash, using the "program" button in the arduino IDE
 7. If you want the program to run afterwards, you need to keep the pull up on CH_PD and the pull-down on GPIO15. 
+
+I've received and tested the third version of the control PCBs. 
+You can buy them from [Dangerous Things](http://dirtypcbs.com/view.php?share=20617&accesskey=775edbb47111a5cd47e422829b761675) for like $1.50 each, but you'll have to provide all your own parts.
+
