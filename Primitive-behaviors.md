@@ -196,7 +196,159 @@ So do_stuff only gets called if the unique guard hasn't been set, and sets the u
 
 Further, the actions part of the (rate;guard;action) tuple is actually an UNordered list (rate;guard;actions[]), and if there are a set of things that do need an ordering, a guard chain can set that up
 
-   with rate 1.0; if not isInit; firstguard = secondguard = thirdguard = false; isInit = true
-   with rate 1.0; if not firstguard and not secondguard and not thirdguard; first_A(), first_B(), first_C(), firstguard=true
-   with rate 1.0; if firstguard and not secondguard and not thirdguard; second_A(), second_B(), secondguard=true
-   with rate 1.0; if firstguard and secondguard and not thirdguard; third_A(), third_B(), third_C(), thirdguard=true
+    with rate 1.0; if not isInit; firstguard = secondguard = thirdguard = false; isInit = true
+    with rate 1.0; if not firstguard and not secondguard and not thirdguard; first_A(), first_B(), first_C(), firstguard=true
+    with rate 1.0; if firstguard and not secondguard and not thirdguard; second_A(), second_B(), secondguard=true
+    with rate 1.0; if firstguard and secondguard and not thirdguard; third_A(), third_B(), third_C(), thirdguard=true
+
+# The tasks from the user tests
+
+## Move to a point
+
+## Move to a point with a wall in the way
+
+## Stop
+
+Asyncronous, so the user has to send some sort of message that stops the motion of the robot's motors
+
+## Divide around an obstacle
+
+Some of the robots get a task, then some other robots get a task
+
+## Move orange to A, red to B (and similar idnetified-group tasks)
+
+How to Identify a group? Assignment at the user interface, but then the UI needs a list of all the robots 
+
+Self-assignment. Pick a bellwether,  do a spreading message with decrementing TTL to self-assign robots to its flock. 
+
+## Divide into groups
+
+Group vs. team nomenclature, group is location based (robots in a cluster) team is logically based e.g. platoon membership. 
+
+Again, the UI layer is keeping track of the particular team, if we do teams. 
+
+## Form a line, form a square, form a formation
+
+## Move the crate to area A
+
+## Mark defective, remove defective
+
+## Patrol the designated area
+
+Coverage patrol vs border patrol. 
+
+Border patrol - Assuming a metric space, points on the border exert an attractive force, points off the border exert a repulsive force, so there's a net flow towards the border. Once on the border, robots need to agree on a direction to travel along the border (assumes the border is a simple closed loop). Each robot picks a rank. When two robots approach each other, lower rank robot turns around. 
+
+If two robots have the same rank, they both wait a random time, then decrement their rank and inform the other robot and turn around. Essentially, they play chicken, whoever flinches first is the loser. 
+
+This can still trap a low rank robot between two high rank robots. How to force convergence? When a robot turns around, it sets its own rank to the rank of the robot behind it? Then it can still be forced to turn around if they arrive as
+    {r:10 -> }   {r:9 -> }  approach {r: 10 <- }
+
+Maybe each robot keeps track of the length of the chain behind it for its own "rank". Initially, each robot has rank zero and a random direction. 
+        a         b         c         d         e         f         g         h         i
+    {r:0 -> } {r:0 -> } {r:0 <- } {r:0 -> } {r:0 -> } {r:0 -> } {r:0 <- } {r:0 -> } {r:0 -> } 
+
+No one outranks anyone, so no one tells anyone to turn around
+
+In the next time step, each robot looks at the robot ahead of it. If it's going the same way, it tells it to set its rank to the informing robot's rank + 1, if not, it doesn't tell it anything. 
+
+    a tells b set your rank to 0 + 1
+    b tells c nothing
+    c tells b nothing
+    d tells e set your rank to 0 + 1
+    e tells f set your rank to 0 + 1
+    f tells g nothing
+    g tells f nothing
+    h tells i set your rank to 0 + 1
+    i tells a set your rank to 0 + 1 (remember, loop here)
+
+Everyone does their update
+
+        a         b         c         d         e         f         g         h         i
+    {r:1 -> } {r:1 -> } {r:0 <- } {r:0 -> } {r:1 -> } {r:1 -> } {r:0 <- } {r:0 -> } {r:1 -> } 
+
+Next iteration, some robots do outrank each other, so they do tell each other to turn around
+
+    a tells b nothing
+    b tells c turn around
+    c tells b nothing
+    d tells e nothing
+    e tells f nothing
+    f tells g turn around
+    g tells f nothing
+    h tells i nothing
+    i tells a nothing
+
+Some robots turn around
+
+        a         b         c         d         e         f         g         h         i
+    {r:1 -> } {r:1 -> } {r:0 -> } {r:0 -> } {r:1 -> } {r:1 -> } {r:0 -> } {r:0 -> } {r:1 -> } 
+
+Now everyone is going the same way
+
+But what if they started out in these configurations
+
+        a         b         c         d         e         f         g         h         i
+    {r:0 -> } {r:0 -> } {r:0 -> } {r:0 -> } {r:0 <- } {r:0 <- } {r:0 <- } {r:0 <- } {r:0 <- } 
+
+No outranking, so no turning around, so update own ranks plus 1
+
+        a         b         c         d         e         f         g         h         i
+    {r:0 -> } {r:1 -> } {r:1 -> } {r:1 -> } {r:1 <- } {r:1 <- } {r:1 <- } {r:1 <- } {r:0 <- } 
+
+No outranking, so update ranks again
+
+    a tells b set your rank to 0 + 1
+    b tells c set your rank to 1 + 1
+    c tells d set your rank to 1 + 1
+    d tells e nothing
+    e tells d nothing
+    f tells e set your rank to 1 + 1
+    g tells f set your rank to 1 + 1
+    h tells g set your rank to 1 + 1 
+    i tells h set your rank to 0 + 1
+
+        a         b         c         d         e         f         g         h         i
+    {r:0 -> } {r:1 -> } {r:2 -> } {r:2 -> } {r:2 <- } {r:2 <- } {r:2 <- } {r:1 <- } {r:0 <- } 
+
+        a         b         c         d         e         f         g         h         i
+    {r:0 -> } {r:1 -> } {r:2 -> } {r:3 -> } {r:3 <- } {r:3 <- } {r:2 <- } {r:1 <- } {r:0 <- } 
+
+        a         b         c         d         e         f         g         h         i
+    {r:0 -> } {r:1 -> } {r:2 -> } {r:3 -> } {r:4 <- } {r:3 <- } {r:2 <- } {r:1 <- } {r:0 <- } 
+
+Now e outranks d, so d turns around. D outranks c, so c turns around, b outranks a, a turns around
+
+Now they are all pointing the same way. 
+
+However, if the chains start out the same length, including all single robot chains
+
+        a         b         c         d         e         f         g         h     
+    {r:0 -> } {r:0 <- } {r:0 -> } {r:0 <- } {r:0 -> } {r:0 <- } {r:0 -> } {r:0 <- } 
+
+Then it can't converge. 
+
+Need to have some way of detecting convergence. If there's a way to detect convergence, then there's a way to detect failure to converge. If the system fails to converge after some number of cycles, then each robot picks a random rank and tries again?
+
+Convergence check - robots with rank of 0 generates a message that contains what robot it came from, and passes it to the robot it faces. That robot propagates it to the robot it faces, and so on. When a robot receives a message that originated with itself, it knows the loop is complete, but it doesn't know that the loop has converged. 
+
+If each robot checks that the message came from a robot with lower rank than it, before passing it on, then the message will only propagate towards the head of the chain, e.g. 
+
+    a    b    c    d 
+    0 -> 2 -> 3 -> 4 -> X end of chain, no loop
+    0 -> 2 -> 3 -> 3 X  Not lower rank, so don't pass
+    0 -> 2 -> 3 -> 4 -> 0, but it's a again, so there is a converged loop. 
+
+Now a has detected that there's a converged loop, and can send out a "loop has converged" message
+      
+But really, we don't need a loop. We just need chains that can decide it's time to start moving once they all agree on the way to go. So in the case where the chain ends, d can say "I got a message from a, if a is sending these messages and there's no one in front of me, a is of rank 0 and I'm at the front of a converged chain." Then it can send a "Convoy, roll out" message back, and they all start going. 
+
+If chains of equal length but opposite direction run into each other, then they block each other, but at that point, they can play chicken and whoever loses can tell all their subordinates to turn around. 
+
+One thing this doesn't do is spread out the robots on the line, so instead of an even patrol with minimum gaps, you get one mob running around in a loop. For an actual security context, that's bad, but spreading out along a perimeter is a special case of diffusion (other robots repel, the line attracts, convergence is reached when no robot has to move after a distance check. There might be some possibility of oscillation here...)
+
+## Patrol the screen border
+
+## Disperse over the screen area
+
+Disperse is well-studied. Robot's desired motion vector is the vector sum of repulsive force generated by all the nearby robots, and, I suppose, the borders of the area. 
