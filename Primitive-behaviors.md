@@ -66,6 +66,117 @@ Parameterize that with the motor and the speed, and you can get driveStraight as
         with rate speed, moveMotor(speed, rightMotor)
     }
 
+## Connection to the robot's sensors
+
+Having the program be a huge set of guarded actions ends up describing a state machine, where each state is defined by a set of guards, and so if the program can be defined as a state machine by some intermediate process, it can be translated into a big pile of (rate;guard;action) tuples. The problem is it's not just one state machine, it's got several things going on "at once" (really kind of sequentially but stochastically (in theory...)), more like a declarative program that is a while(1) loop with a huge selection of if/elses in it. 
+
+One thing that would be really brutal would be defining a huge state space that is essentially all logical combinations of all the variables, and only assigning actions to the ones that matter, and then mapping the current state into the action list to figure out what to do. The space should be shrunk by determining what actions need to happen and in what order, which is more a reasonable transition diagram than a N^2 array that's mostly empty. 
+
+That actually does a really good job of linking the real system to the abstract GCPR execution machine. Asynchronous ROS calls show up at the robot and update elements of the state of the machine. The GCPR rule engine executes on its timestep, and at each timestep it gets the current state of the "world" as from the latest ROS messages, uses that to create a filter to assess which rules apply, collects all the actions that need to happen into a list and then just runs them. Maybe in random order. Once they're done, it's time for the next execution of the GCPR rule engine loop.
+
+This also allows some degree of initialization, by having guards like
+
+    with rate 1.0; if not isInit; isInit = true
+    with rate 1.0; if not isInit; myVar = "myVar's initial value"
+    with rate 1.0; if not isInit; myOtherVar = 7
+
+So on the first execution of the GCPR loop, it gathers everything that has a guard that evaluates to true. Then it runs all of them. One of them sets isInit to true, so that on the _next_ loop, when it gathers, the initial values don't get set again. As long as nothing sets isInit to false again, nothing gets reinitialized. This is possibly asking for trouble with global variables, but since this is going to be generated code, it can be rooted out at the source. It does kind of raise the question of how isInit got set itself, though. At some level, uncaused causes are more a matter of theological concern than syntactical, and I can just design with the assumption that everything not set defaults to false. 
+
+This also permits singleton actions, that occur only once, like so:
+
+   with rate 1.0; if not iRanBefore_UUID_20938474492; do_stuff(), iRanBefore_UUID_20938474492 = true
+
+So do_stuff only gets called if the unique guard hasn't been set, and sets the unique guard
+
+Further, the actions part of the (rate;guard;action) tuple is actually an UNordered list (rate;guard;actions[]), and if there are a set of things that do need an ordering, a guard chain can set that up
+
+    with rate 1.0; if not isInit; firstguard = secondguard = thirdguard = false; isInit = true
+    with rate 1.0; if not firstguard and not secondguard and not thirdguard; first_A(), first_B(), first_C(), firstguard=true
+    with rate 1.0; if firstguard and not secondguard and not thirdguard; second_A(), second_B(), secondguard=true
+    with rate 1.0; if firstguard and secondguard and not thirdguard; third_A(), third_B(), third_C(), thirdguard=true
+
+Ultimately, the "program" is built like a tree, with "main" as its root. Each branch is protected by guards, the branches are the things that I wrote like subroutine calls above, so really it can be expressed as (recursively) nested guards and actions. That can be flattened out by concatenating guards, which is useful for things that run all the time, or they can just be in the guard that indicates the program is running. 
+
+    guard isRunning
+        guard foundBox
+            action wanderRandom
+        endGuard
+        guard not foundBox
+           guard facingAreaA
+               action driveForward
+           endGuard
+           guard not facingAreaA
+               action rotate
+           endGuard
+        endGuard
+        action receiveMessage
+    endGuard
+
+# The tasks from the user tests
+
+## Move to a point
+
+If the robots know where the point is and where they are, they can just point at it and start driving. 
+
+If the robots can detect the point, but don't really know its location, they can wander randomly until they hit it, and then stop. It might be better to maximally diffuse to cover area, and then move randomly? That risks wandering away from each other completely, so maximally diffuse with a motion bias? Flock around?
+
+If robots can neither detect the point, nor have its location, then I dunno what to tell you, man. 
+
+Both of these have the problem that if another robot beats them there, then they can't actually ever arrive. If they know where the point is, they can try to get close, but if they don't know they are close, then they just disperse again. 
+
+In either case, having robots stop and then beacon that they found the point is good, because the other robots can just pull up to them, stop, and start announcing that they also found the point. Being in contact with a robot that found the point is almost as good as finding the exact point. 
+
+However, if the robots are all diffusing through e.g. a narrow opening, it could lead to bunching up in a line between the target and the opening. If "I found it" beacons include a distance (local, no angle needed), then robots can move towards robots with lowest distance beacons, and so form a tight bunch on and around the actual target location. 
+
+## Move to a point with a wall in the way
+
+Moving to a point with obstacle avoidance, but with some little caveats. 
+
+Assume a u or v shaped wall, with the point closest to the target. Robots on a straight line approach to the point could get trapped in the obstacle. Right hand wall follow until the vector towards the target doesn't intersect the obstacle would get out of it, in a potentially non-optimal way (might pick the long way around). Unfortunately, a obstacle shaped like a room with a little door still traps robots, since they go in the door, hit the far wall, start following, get to the wall with the door in it, at which point the target vector points into the far wall again. Then they do little loops in the room until their batteries die. Or the room fills up, which prevents _some_ of the swarm from getting trapped, unless it's a big enough room...
+
+Random walk, biased towards local "I found it" beacons avoids traps, because robots eventually diffuse out of the room.
+
+Doing wall follows might lead to ant mills, if two robots attempt to follow each other as "walls", but the vector attraction towards the target would prevent this, right? Or don't wall follow on anything that responds to a "are you a robot?" query. 
+
+### TODO implement a simulation of attempting to vector towards a point, and doing wall follow to get around obstacles. Robots will have to have volume/area, so they don't just pile up in a point. 
+
+## Stop
+
+Asyncronous, so the user has to send some sort of message that stops the motion of the robot's motors
+
+Robot has some isEnabled or similar state that's a very high level guard, and a "stop" message arriving clears it. 
+If it's cleared, then the robot doesn't move, but still receives messages. 
+
+## Divide around an obstacle
+
+Some of the robots get a task, then some other robots get a task. 
+
+Following preset paths seems like a case of "go to a point", but with a succession of points. Instead of stopping, the robot just beacons that it's on (or within a limited distance of) the point (or not, not needed but probably more efficient, as it guides other robots) and then carries on to the next point. Terminal point is as in the "go to a point" case. 
+
+## Move orange to A, red to B (and similar idnetified-group tasks)
+
+How to Identify a group? Assignment at the user interface, but then the UI needs a list of all the robots 
+
+Self-assignment. Pick a bellwether, do a spreading message with decrementing TTL to self-assign robots to its flock. 
+
+Again, this is like the case of following preset paths, but the parameter of which path to follow is different. 
+
+## Divide into groups
+
+Group vs. team nomenclature, group is location based (robots in a cluster) team is logically based e.g. platoon membership. 
+
+Again, the UI layer is keeping track of the particular team, if we do teams. 
+
+And if this is just dividing their location, then it generalizes to following preset paths again, this time to wherever the group was sent. 
+
+## Form a line, form a square, form a formation
+
+Assuming a grid/metric space (Am I using this term right? (pretty much, it's a set where distances between all members are defined, so Cartesian grid is a metric space (but far from the only one)))  then points on the formation are attractors and all other points are repellers, can derive a function that controls the vector of the robot given the robot's location. 
+
+If robots can only detect that they're on or off the formation, then wander randomly until on formation and stop (also uses no messages, which is nice if you have bad/no comms). Or do the "attract towards robots beaconing that they're on the formation" combined with a little repelling once on the formation to spread out (uses lots of messages). 
+
+## Move the crate to area A
+
 So suppose I want to do "move the block to area A"
 
     program{
@@ -174,66 +285,11 @@ This is a really rough cut. I think I'm operating on the assumption here that th
     with rate 1.0; if not amSuppressed and announcingCanidacy; count--
     with rate 1.0; if not amSuppressed and announcingCanidacy and count == 0; amBeacon = true
 
-This ends up describing a state machine, where each state is defined by a set of guards, and so if the program can be defined as a state machine by some intermediate process, it can be translated into a big pile of (rate;guard;action) tuples. The problem is it's not just one state machine, it's got several things going on "at once" (really kind of sequentially but stochastically (in theory...)), more like a declarative program that is a while(1) loop with a huge selection of if/elses in it. 
-
-One thing that would be really brutal would be defining a huge state space that is essentially all logical combinations of all the variables, and only assigning actions to the ones that matter, and then mapping the current state into the action list to figure out what to do. The space should be shrunk by determining what actions need to happen and in what order, which is more a reasonable transition diagram than a N^2 array that's mostly empty. 
-
-That actually does a really good job of linking the real system to the abstract GCPR execution machine. Asynchronous ROS calls show up at the robot and update elements of the state of the machine. The GCPR rule engine executes on its timestep, and at each timestep it gets the current state of the "world" as from the latest ROS messages, uses that to create a filter to assess which rules apply, collects all the actions that need to happen into a list and then just runs them. Maybe in random order. Once they're done, it's time for the next execution of the GCPR rule engine loop.
-
-This also allows some degree of initialization, by having guards like
-
-    with rate 1.0; if not isInit; isInit = true
-    with rate 1.0; if not isInit; myVar = "myVar's initial value"
-    with rate 1.0; if not isInit; myOtherVar = 7
-
-So on the first execution of the GCPR loop, it gathers everything that has a guard that evaluates to true. Then it runs all of them. One of them sets isInit to true, so that on the _next_ loop, when it gathers, the initial values don't get set again. As long as nothing sets isInit to false again, nothing gets reinitialized. This is possibly asking for trouble with global variables, but since this is going to be generated code, it can be rooted out at the source. It does kind of raise the question of how isInit got set itself, though. At some level, uncaused causes are more a matter of theological concern than syntactical, and I can just design with the assumption that everything not set defaults to false. 
-
-This also permits singleton actions, that occur only once, like so:
-
-   with rate 1.0; if not iRanBefore_UUID_20938474492; do_stuff(), iRanBefore_UUID_20938474492 = true
-
-So do_stuff only gets called if the unique guard hasn't been set, and sets the unique guard
-
-Further, the actions part of the (rate;guard;action) tuple is actually an UNordered list (rate;guard;actions[]), and if there are a set of things that do need an ordering, a guard chain can set that up
-
-    with rate 1.0; if not isInit; firstguard = secondguard = thirdguard = false; isInit = true
-    with rate 1.0; if not firstguard and not secondguard and not thirdguard; first_A(), first_B(), first_C(), firstguard=true
-    with rate 1.0; if firstguard and not secondguard and not thirdguard; second_A(), second_B(), secondguard=true
-    with rate 1.0; if firstguard and secondguard and not thirdguard; third_A(), third_B(), third_C(), thirdguard=true
-
-# The tasks from the user tests
-
-## Move to a point
-
-## Move to a point with a wall in the way
-
-## Stop
-
-Asyncronous, so the user has to send some sort of message that stops the motion of the robot's motors
-
-## Divide around an obstacle
-
-Some of the robots get a task, then some other robots get a task
-
-## Move orange to A, red to B (and similar idnetified-group tasks)
-
-How to Identify a group? Assignment at the user interface, but then the UI needs a list of all the robots 
-
-Self-assignment. Pick a bellwether,  do a spreading message with decrementing TTL to self-assign robots to its flock. 
-
-## Divide into groups
-
-Group vs. team nomenclature, group is location based (robots in a cluster) team is logically based e.g. platoon membership. 
-
-Again, the UI layer is keeping track of the particular team, if we do teams. 
-
-## Form a line, form a square, form a formation
-
-## Move the crate to area A
-
 ## Mark defective, remove defective
 
 ## Patrol the designated area
+
+### TODO look for papers on follow-the-leader, ant mills in robots
 
 Coverage patrol vs border patrol. 
 
@@ -347,8 +403,12 @@ If chains of equal length but opposite direction run into each other, then they 
 
 One thing this doesn't do is spread out the robots on the line, so instead of an even patrol with minimum gaps, you get one mob running around in a loop. For an actual security context, that's bad, but spreading out along a perimeter is a special case of diffusion (other robots repel, the line attracts, convergence is reached when no robot has to move after a distance check. There might be some possibility of oscillation here...)
 
+Instead of rank and turning around, robots could detect a robot ahead of them going the _same_ direction, and tell it "I'm following you, and I have N robots behind me". At each step, robots propagate to their leader how many they have following them. This runs into the same case as above, where if no robot is following any other robot, someone has to play chicken, but that could just be all pairs that are going towards each other. Iterating chicken until convergence would get the same result, but how to detect convergence? Same as with the chain detection above. Being involved in a game of chicken counts as a break in the chain, so the chain only converges when the lowest ranking member can get the message to the highest ranking (most followers, and not following anyone) member. 
+
 ## Patrol the screen border
+
+Seems like a special case of patrolling any given perimeter, but with the perimeter being the screen area (or a robot-width inside of it). Perimeter attracts, robots repel, once that converges, pick a direction as above and rock out. 
 
 ## Disperse over the screen area
 
-Disperse is well-studied. Robot's desired motion vector is the vector sum of repulsive force generated by all the nearby robots, and, I suppose, the borders of the area. 
+Disperse is well-studied. Robot's desired motion vector is the vector sum of repulsive force generated by all the nearby robots, and, I suppose, the borders of the area. Convergence is when no robot has to move, having a dead band probably helps prevent an oscillating wave from forming in the area. 
