@@ -7,6 +7,8 @@ It may actually be possible to do most tasks with homogeneous programs on the ro
 ### Notes on planning
 
 * Russell & Norvig, Artificial Intelligence, a Modern Approach (1995)
+    Chapter 11
+
     Source of goals for planning agent is some form of knowledge base that gives goals. It may be that the user input for my system is itself a goal, e.g. "Move the block to area A" can be stated as the goal state "The block is in area A". 
 
     A lot of planning work assumes you can check the world, make a plan, execute the plan, and then check the world again. No dynamic world, no failing the plan. I can see why Brooks was regarded as a loon. 
@@ -19,7 +21,7 @@ It may actually be possible to do most tasks with homogeneous programs on the ro
 
     Logical calculus/situation calculus (chap 7 of book, apparently) to represent situation. Planning by unguided logical inference is A) very time consuming (have to try every operation in every situation to see if it hits the goal state) and B) only semidecidable. 
 
-    Original STRIPS had problems with conjunctive goals, because it worked back from the goal to the current state 
+    Original STRIPS had problems with conjunctive goals, because it worked back from the goal to the current state. It also had problems with having to know the full state of the world, although that can usually be worked around by updating the model of the world and then replanning.  
 
     Operations can be on plans, rather than on the state of the world. Refinement ops take a partial plan and add constraints to it. Modification ops are anything that isn't a refinement op. Chap 11 of Russel & Norvig only uses refinement ops. 
 
@@ -37,7 +39,21 @@ It may actually be possible to do most tasks with homogeneous programs on the ro
 
     P 356 of book has skeleton of simple planner, but writing the planner might be out of scope here. 
 
+    Noninterleaved planners (ones that can't mix steps of subplans in the presences of dependencies) run into the Sussman Anomaly. 
 
+    Partly ordered plans and task networks (Sacerdoti) are the same thing. Nillson calls totally ordered plans linear, hence the "linearization" term for making a partially ordered (what Nilsson calls "nonlinear") into a totally ordered one. Instead of, you know, calling it totalizing or ordering. 
+
+    Chapter 12
+
+    What STRIPS can't do, continued: Hierarchical plans, where some levels are specified, and some are left for later. Having to form a complete plan (and reform it as new things happen) can be to computationally intense, or impossible with current knowledge. 
+
+    Complex conditions, such as universal quantification or conditionals. STRIPS can't encode the relation that Launch(Spacecraft) results in At(Orbit) if all systems are go and At(Ocean) if they are not. 
+
+    Time, such as that actions take time, deadlines, reservation of resources in time, etc. 
+
+    Resources, like limited money or machines available to do a task. In chapter 11, the Buy(thing, place) never failed, but it can, if you don't have any or enough money. 
+
+    Hierarchical planning allows the substitution of more concrete operations for more abstract ones, generally adding detail. Go(Store) can be replaced by a sequence of street directions, which could then be replaced by odometry and heading directions. Decompositions are kind of like subroutine calls, have to preserve the pre/post conditions of the higher-level version. 
 
 * [AI Planning: Systems and Techniques](https://www.aaai.org/ojs/index.php/aimagazine/article/viewFile/833/751)
     30 year overview of the field.
