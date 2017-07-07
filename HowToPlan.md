@@ -7,7 +7,8 @@ It may actually be possible to do most tasks with homogeneous programs on the ro
 ### Notes on planning
 
 * Russell & Norvig, Artificial Intelligence, a Modern Approach (1995)
-    Chapter 11
+    
+    __Chapter 11__
 
     Source of goals for planning agent is some form of knowledge base that gives goals. It may be that the user input for my system is itself a goal, e.g. "Move the block to area A" can be stated as the goal state "The block is in area A". 
 
@@ -43,7 +44,7 @@ It may actually be possible to do most tasks with homogeneous programs on the ro
 
     Partly ordered plans and task networks (Sacerdoti) are the same thing. Nillson calls totally ordered plans linear, hence the "linearization" term for making a partially ordered (what Nilsson calls "nonlinear") into a totally ordered one. Instead of, you know, calling it totalizing or ordering. 
 
-    Chapter 12
+    __Chapter 12__
 
     What STRIPS can't do, continued: Hierarchical plans, where some levels are specified, and some are left for later. Having to form a complete plan (and reform it as new things happen) can be to computationally intense, or impossible with current knowledge. 
 
@@ -71,7 +72,17 @@ It may actually be possible to do most tasks with homogeneous programs on the ro
 
     Using measures. The amount of money you have matters, but not the identities of the particular bills, and you don't want Have(2.00) by two instances of having the same $1 bill. Measures get added as effects that perform operations and assign them to variables used by the planner, e.g. Buy(Milk) has the effect Money=Money-Price(Milk). Can also have constraints like the amount of money you have not going negative. As of '95, when the book was written, there wasn't a lot of agreement about how resources should be represented and reasoned about. The general idea from the book is to pick an initial set of steps and then check that the resource requirements can be satisfied, which is usually done with approximate bounds on the expected costs of things. Time is like any other resource, except that nothing can generate more of it, or take a negative amount of it; actions in parallel take the maximium of their times, not the sum; and constraints on time have to be consistent with ordering. A later step must have less time than an earlier step. 
 
-   Chapter 13
+    __Chapter 13__
+
+    The real world will fucking cut you. 
+
+    Conditional or contingency planning: The plan includes plans for what to do if something doesn't work. Some of the operations are sensing the existing state of the world and then the plan has branches for what is sensed. 
+
+    Execution monitoring: The system monitors the execution of the plan instead of closing its eyes and taking off at a full run. If something goes wrong, it replans from the current state. Essentially, conditional planning, but only doing the conditional plans if they are needed. 
+
+    Some of the plans could include adding actions in order to gain information about the environment, such as going to a high place to gain bearings. 
+
+    Future parts of the plan could be parameterized on parameters derived from sensing operations. 
 
     
 
