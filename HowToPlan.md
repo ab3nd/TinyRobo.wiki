@@ -82,9 +82,15 @@ It may actually be possible to do most tasks with homogeneous programs on the ro
 
     Some of the plans could include adding actions in order to gain information about the environment, such as going to a high place to gain bearings. 
 
-    Future parts of the plan could be parameterized on parameters derived from sensing operations. 
+    Future parts of the plan could be parametrized on parameters derived from sensing operations. Once you have conditionals, you start to have plans that look like programs, with loops and e.g. maintenance goals (keep battery above %20 charge, etc.).
 
-    
+    Something "going wrong", in a planning context means that after executing an action, its postconditions don't hold. The action didn't complete, or the environment doesn't actually work that way. Bounded indeterminacy: we can enumerate the ways things go wrong and create plans. Unbounded indeterminacy: Anything could happen, replan when it does. 
+
+    Full integration, the agent is doing the planning all the time, always part of the way through the grand plan of living its life. Can move causal links to reflect updates in the state of the world, or remove steps that have all their causal links removed (as they no longer cause anything that another op needs). 
+
+    Coercion: Agent forces world into a known state. You can make two things the same color, even without perceiving color, by painting them both from the same can. 
+
+    Reactive planning, equivalent to policies in an MDP, or POMDP, Brooks, etc. all took off in the 90's, so maybe that's why all the planning stuff I've found is from before then. Layered FSM can represent the agent function, and can act based on current sensor precepts. 
 
 * [AI Planning: Systems and Techniques](https://www.aaai.org/ojs/index.php/aimagazine/article/viewFile/833/751)
     30 year overview of the field.
