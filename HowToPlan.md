@@ -55,6 +55,26 @@ It may actually be possible to do most tasks with homogeneous programs on the ro
 
     Hierarchical planning allows the substitution of more concrete operations for more abstract ones, generally adding detail. Go(Store) can be replaced by a sequence of street directions, which could then be replaced by odometry and heading directions. Decompositions are kind of like subroutine calls, have to preserve the pre/post conditions of the higher-level version. 
 
+    Decompositions get the variable bindings from the op they replace, which can cause failure. Causal links from the previous operations may go to different operations within the decomposition, as needed by ordering. 
+
+    Multiple decompositions may have steps in common, and require them to be the same steps, e.g. "go on a honeymoon and raise a baby" might have "get married" in the decompositions of both parts, but they should be the same marriages (avoiding bigamy and divorces are constraints on the planner). Can use available steps from previous decompositions, which involves a choice when doing new decompositions, or have a "critic" handle things like unifying common steps. 
+
+    Conditional effects, where a postcondition depends on the current state of the world. When picking subgoals, can favor ones that have conditional effects we want, but then we need to set up the state of the world to trigger them. Also need to make sure the conditional effect doesn't trigger as a threat and make something we want to protect stop being true. 
+
+    Disjunctive preconditions (x or y) then try one, use the other as a backtrack point. 
+
+    Disjunctive effects are a problem. The world becomes non-deterministic. FlipCoin() has the effects Heads OR Tails, but not both, and without a clear way to distinguish them. Planner would have to check both branches, which can have things like arbitrary length loops (if e.g. you can't do something until you flip heads) and rapidly growing the state space. 
+
+    Universal quantification. Instead of (in blocks world) we want no block on any other, we have to have "A is not on B and A is not on C and A is not on D...." etc. Instead, we want "For all b, b is a block, b has nothing on it". We also want universal effects, like "for all m, m is in Bag, if Bag is Carried, m is Carried". 
+
+    Static world assumption: Everything is listed in initial listing of universe, nothing is added, nothing destroyed.
+
+    Using measures. The amount of money you have matters, but not the identities of the particular bills, and you don't want Have(2.00) by two instances of having the same $1 bill. Measures get added as effects that perform operations and assign them to variables used by the planner, e.g. Buy(Milk) has the effect Money=Money-Price(Milk). Can also have constraints like the amount of money you have not going negative. As of '95, when the book was written, there wasn't a lot of agreement about how resources should be represented and reasoned about. The general idea from the book is to pick an initial set of steps and then check that the resource requirements can be satisfied, which is usually done with approximate bounds on the expected costs of things. Time is like any other resource, except that nothing can generate more of it, or take a negative amount of it; actions in parallel take the maximium of their times, not the sum; and constraints on time have to be consistent with ordering. A later step must have less time than an earlier step. 
+
+   Chapter 13
+
+    
+
 * [AI Planning: Systems and Techniques](https://www.aaai.org/ojs/index.php/aimagazine/article/viewFile/833/751)
     30 year overview of the field.
 
