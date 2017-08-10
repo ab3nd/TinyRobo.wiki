@@ -1,3 +1,51 @@
+The remaining tasks are:
+
+### Finish the hardware writeup paper. 
+
+* Integrate changes with Thesis
+* Try to get published somewhere
+
+### Taxonomy paper 
+
+* See if I'm really saying anything with this?
+
+### Swarm camera improvements
+
+### Reprofile swarm software
+
+* Attempt to use it to control robots in random walk, see how the latency is doing
+
+### Set up and perform defence
+
+* Unsure about process here, UML should have documentation on this process
+* Proposal needs updating for cases, new timeline based on IRB problems and current state
+* Section on EID could be shrunk, perhaps?
+* Schedule for early Sept?
+
+### Reread Mark's work
+
+* Prepare preliminary gesture recognizer based on that
+
+### Implement base behaviors and compositions
+
+* Start with obstacle avoid and random move
+
+### Experiment
+
+* Do more pilot runs and use results to feed gesture recognizer
+
+### Study afterwards 
+
+* Replace static UI with top-down camera view, see if people can use it
+
+### Misc
+
+* HRI deadline Oct 6th, conference is in Chicago
+* ACM conference on "surfaces and spaces" 
+* IUI Tokyo, deadline Oct 8th, abstract Oct 1
+
+
+
 ### Software for the ESP-8266 TinyRobo boards
 
 As an initial cut at the hardware (very minimal functionality), my plan is this:
