@@ -33,6 +33,8 @@ The remaining tasks are:
 ### Experiment
 
 * Do more pilot runs and use results to feed gesture recognizer
+* laptop I'm using isn't multitouch, kivy doesn't appear to play well with the 3M screen on that laptop
+* image scaling from kivy display to log drawing isn't correct, kivy shows smaller than images
 
 ### Study afterwards 
 
