@@ -21,3 +21,4 @@
 * [[Big Tanks|big-tanks]]
 * [[Bigger Wheel|bigger-wheel]]
 
+https://tn1ck.github.io/aruco-print/ can generate the tags, almost in a useful format too. 
