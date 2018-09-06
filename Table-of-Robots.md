@@ -10,4 +10,6 @@ Not quite Wheel! Of! Fish!
 | 7 | N/A | N/A | Placebo robot (a wooden rod) |
 | 17 | ESP_E50BC7 | 192.168.1.247 | Green ackerman drive car |
 | 21 | ESP_A04E3F | 192.168.1.185 | Red hexbug base |
+| 4 |  ? | ? | Small green tank (power issues) |
 | 5 | ESP_9F8AD4 | 192.168.1.130 | blue turn-in-reverse bug |
+
