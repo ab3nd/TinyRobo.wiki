@@ -3,7 +3,7 @@ Not quite Wheel! Of! Fish!
 ### New robots, with LED rings and 3D printed bodies
 | ID | Hostname | IP Addr          | Description  |
 |-----|--------|-------------|-----|
-| 6 | ESP_A04DC5 | 192.168.1.119 | No LED ring, just tag (LED rings were in a 2-pack, motors were in 3-packs...)|
+| 5 | ESP_9F8AD4 | 192.168.1.130 | No LED ring, just tag (LED rings were in a 2-pack, motors were in 3-packs...)|
 | 2 | ESP_A04E3F | 192.168.1.185 | Has LED ring under tag, upright capacitor |
 | 3 | ESP_E510D3 | 192.168.1.209 | Has LED ring under tag, long capacitor |
 
